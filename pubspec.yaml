@@ -38,6 +38,8 @@ dependencies:
   crypto: ^3.0.8
   audioplayers: ^6.8.1
   flutter_tts: ^4.2.5
+  sensors_plus: ^7.1.1
+  health: ^14.0.0
 
 dev_dependencies:
   flutter_test:

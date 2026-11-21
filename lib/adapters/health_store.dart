@@ -30,7 +30,18 @@ const Map<String, ({num value, String unit})> _simulatedSeries = {
   'skin_temperature': (value: 36.4, unit: 'celsius'),
 };
 
-class MockHealthStoreAdapter {
+/// The health-store contract (Dart form of adapters/health-store.js).
+/// Implemented by the labelled simulated mock and by the real
+/// HealthStoreAdapter (lib/adapters/health_store_adapter.dart).
+abstract class HealthStore {
+  Future<List<HealthObservation>> readObservations({
+    List<String>? types,
+    int sinceTs = 0,
+  });
+  Future<HealthObservation?> latestObservation(String type);
+}
+
+class MockHealthStoreAdapter implements HealthStore {
   MockHealthStoreAdapter({this.platform = 'health_connect'}) {
     final baseTs = DateTime.now().millisecondsSinceEpoch;
     var i = 0;
@@ -51,6 +62,7 @@ class MockHealthStoreAdapter {
   final String platform;
   final List<HealthObservation> _series = [];
 
+  @override
   Future<List<HealthObservation>> readObservations({
     List<String>? types,
     int sinceTs = 0,
@@ -62,6 +74,7 @@ class MockHealthStoreAdapter {
         .toList();
   }
 
+  @override
   Future<HealthObservation?> latestObservation(String type) async {
     final rows = await readObservations(types: [type]);
     return rows.isEmpty ? null : rows.first;

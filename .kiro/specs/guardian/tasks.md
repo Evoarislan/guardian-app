@@ -111,12 +111,27 @@ Session 1 burn data before Guardian Session 1 runs.
       revoke; kin alerts gated at the notifier boundary with
       kin_notification_skipped (consent_not_granted) logged. Grants are
       in-memory LOCAL DEMO STATE, lost on app close
-- [ ] PhoneSensorAdapter: accelerometer stream, hard-fall
-      signature, inactivity/long-lie pattern, missed check-in
-      scheduler; Android foreground service; iOS limitations
-      surfaced in-app ("which protections are active on this
-      phone")
+- [x] PhoneSensorAdapter, code + synthetic-trace tests (Session 6, Part 1):
+      lib/adapters PhoneSensorAdapter behind the phone-sensors contract;
+      sensors_plus 7.1.1 RESOLVED and is the live source on Android/iOS,
+      a labelled SYNTHETIC source everywhere else; pure MotionDetector
+      (free-fall -> impact -> stillness; inactivity/long-lie, default 20
+      min); every threshold in ONE PhoneSensorConfig (13 values, shown on
+      screen, not tuned); trigger -> same cancel window, alarm and voice
+      prompt as the simulator; CheckInScheduler hook (soft prompt, grace,
+      missed; digest tier by default, cascade only by wearer policy);
+      "Phone protection" screen shows which protections are active, per-OS
+      limits stated. Tested on SYNTHETIC traces only: NOTHING was sensed
+      on a real phone, so on-device behaviour is UNVERIFIED
+- [ ] Android foreground service (NOT built; no manifest service or
+      foreground-service permission declared). Until it exists, sensing
+      runs only while the Phone protection screen is open, and iOS has no
+      background sensing at all (stated in-app)
+- [ ] Long-lie gentle prompt before escalation (ARCHITECTURE section 4;
+      NOT built: inactivity opens the cancel window directly, and a phone
+      set down looks the same as a long lie)
 - [ ] Drop test on a real phone drives a real trigger end to end
+      (NOT done in Session 6: the VM has no phone)
 - [ ] Verification: trigger reproducible on demand; false-positive
       behaviour observed and noted honestly (no tuned-for-demo
       thresholds hidden from the write-up)
@@ -125,12 +140,27 @@ Session 1 burn data before Guardian Session 1 runs.
 The adapter contracts and mocks in adapters/ are pre-existing and
 disclosed. This phase hardens them against real sources; it does
 not build them from scratch.
-- [ ] HealthStoreAdapter (adapters/health-store.js) moved from
-      mock to real reads: Health Connect (Android) and HealthKit
-      (iOS) behind the one existing contract; HR, SpO2, steps,
-      sleep; source + observedAt preserved; freshness shown in UI
-- [ ] Vitals guardrails: per-wearer thresholds over the freshest
-      readings, age displayed with every value
+- [x] HealthStoreAdapter, code + fake-source tests (Session 6, Part 2):
+      lib/adapters HealthStoreAdapter behind the health-store contract,
+      `health` 14.0.0 RESOLVED (HealthPackageSource over Health Connect /
+      HealthKit, platform layer isolated behind HealthPlatformSource);
+      HR, SpO2, steps, sleep (no weight: the contract does not carry it);
+      source + observedAt preserved; "Vitals from health store" screen
+      shows source + age beside every value and says plainly when no real
+      store is available (no simulated values shown). Manifest / plist /
+      entitlements configured but NOT built. NO real Health Connect or
+      HealthKit read has ever run: real reads are UNVERIFIED
+- [ ] HealthStoreAdapter real reads verified on a device (Health Connect
+      on Android, HealthKit on iOS); Android build with compileSdk 37 and
+      the iOS HealthKit entitlement confirmed to build and sign
+- [x] Vitals freshness rule (Session 6): readings older than the bound
+      (default 30 min, HealthFreshnessConfig) are digest items and can
+      never be cascade triggers; also digest-only: simulated readings,
+      future-dated readings, steps and sleep. Encoded in assessReading()
+      and tested
+- [ ] Vitals guardrails, remainder: per-wearer thresholds over the
+      freshest readings (NOT built: no threshold rule exists, so no vitals
+      reading can start an escalation today)
 - [ ] BleHeartRateAdapter (adapters/ble-hr.js) hardened against a
       real 0x180D device (straps / workout-mode bands)
 - [ ] BridgeImportAdapter: Gadgetbridge-class export/import for a

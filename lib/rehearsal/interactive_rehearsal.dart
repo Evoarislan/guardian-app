@@ -18,6 +18,7 @@
 
 import 'package:flutter/foundation.dart';
 
+import '../adapters/phone_sensor_adapter.dart';
 import '../adapters/trace_simulator.dart';
 import '../consent/consent.dart';
 import '../engine/guardian_engine.dart';
@@ -189,6 +190,23 @@ class InteractiveRehearsal extends ChangeNotifier {
     if (_started) return false;
     _started = true;
     simulator.playFall();
+    _changed();
+    return true;
+  }
+
+  /// The trigger that opened this episode when it came from the phone
+  /// sensor adapter (null when the labelled simulator started it).
+  PhoneTrigger? startedBy;
+
+  /// Open the cancel window from a phone-sensor trigger (fall pattern,
+  /// inactivity, or an escalating missed check-in). Same engine path as
+  /// the simulator: engine.trigger(), then the alarm + voice prompt sync.
+  /// The trigger keeps its own source/freshness label in the log.
+  bool startFromPhoneTrigger(PhoneTrigger trigger) {
+    if (_started || !trigger.feedsEngine) return false;
+    _started = true;
+    startedBy = trigger;
+    engine.trigger(trigger.type, {'signal': trigger.toSignalJson()});
     _changed();
     return true;
   }

@@ -6,7 +6,10 @@ plugins {
 
 android {
     namespace = "org.guardian.guardian_app"
-    compileSdk = flutter.compileSdkVersion
+    // The health plugin (Health Connect client 1.2.0-alpha06) needs
+    // compileSdk 37; flutter.compileSdkVersion is lower. NOT built here:
+    // the VM has no Android SDK.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

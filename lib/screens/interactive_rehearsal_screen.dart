@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../adapters/phone_sensor_adapter.dart';
 import '../consent/consent.dart';
 import '../rehearsal/device_alarm_service.dart';
 import '../rehearsal/interactive_rehearsal.dart';
@@ -21,11 +22,22 @@ String scaleDisclosure(int scale) =>
     '${(cancelWindowSeconds + syntheticKin.length * ackTimeoutSeconds) ~/ scale} '
     'real seconds. Timeline t+ offsets are episode seconds.';
 
+/// One plain line saying what opened the episode and how it is labelled.
+String triggerLabelLine(PhoneTrigger t) => t.isSimulated
+    ? 'The TRIGGER (${t.type}) came from a SYNTHETIC accelerometer trace, '
+          'not a real sensor (source=${t.source}, freshness=${t.freshness}).'
+    : 'The TRIGGER (${t.type}) came from the phone sensor adapter '
+          '(source=${t.source}, freshness=${t.freshness}).';
+
 /// Interactive live rehearsal: the user drives one episode of the real
 /// Dart engine in real time (scaled clock). Everything on this screen is
 /// SIMULATED; dispatch is DISABLED and nothing is sent.
 class InteractiveRehearsalScreen extends StatefulWidget {
-  const InteractiveRehearsalScreen({super.key, this.create});
+  const InteractiveRehearsalScreen({super.key, this.create, this.sensorTrigger});
+
+  /// When set, the episode is opened by this phone-sensor trigger on
+  /// arrival (same cancel-window flow, alarm and voice prompt).
+  final PhoneTrigger? sensorTrigger;
 
   /// Test seam (inject a fake-clock scheduler). Defaults to a real clock
   /// scaled by [defaultRehearsalScale].
@@ -45,6 +57,8 @@ class _InteractiveRehearsalScreenState
   void initState() {
     super.initState();
     _c = _make();
+    final t = widget.sensorTrigger;
+    if (t != null && _c.startFromPhoneTrigger(t)) _startTicker();
   }
 
   InteractiveRehearsal _make() {
@@ -69,6 +83,10 @@ class _InteractiveRehearsalScreenState
 
   void _start() {
     _c.simulateFall();
+    _startTicker();
+  }
+
+  void _startTicker() {
     _ticker?.cancel();
     // Only refreshes the countdown text; the engine runs on its own timers.
     _ticker = Timer.periodic(const Duration(milliseconds: 250), (_) {
@@ -140,11 +158,18 @@ class _InteractiveRehearsalScreenState
                   padding: const EdgeInsets.all(12),
                   color: const Color(0xFFFFD600),
                   child: Text(
-                    'INTERACTIVE REHEARSAL, SIMULATED. You are driving the '
-                    'real Dart engine in real time. Signals are simulated '
-                    '(source=simulator, freshness=simulated). Kin '
-                    'notifications are mock: nothing is sent. Dispatch is '
-                    'DISABLED (no transport): NOT SENT.',
+                    c.startedBy == null
+                        ? 'INTERACTIVE REHEARSAL, SIMULATED. You are driving the '
+                              'real Dart engine in real time. Signals are simulated '
+                              '(source=simulator, freshness=simulated). Kin '
+                              'notifications are mock: nothing is sent. Dispatch is '
+                              'DISABLED (no transport): NOT SENT.'
+                        : 'INTERACTIVE REHEARSAL. ${triggerLabelLine(c.startedBy!)} '
+                              'Everything after the trigger is still '
+                              'SIMULATED: kin notifications are mock '
+                              '(nothing is sent), the location is the '
+                              'simulator\'s, and dispatch is DISABLED (no '
+                              'transport): NOT SENT.',
                     style: const TextStyle(
                       fontSize: 16,
                       color: Colors.black,

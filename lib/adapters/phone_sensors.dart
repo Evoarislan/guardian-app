@@ -19,13 +19,28 @@ class AccelSample {
   final String source;
 }
 
-class MockPhoneSensorsAdapter {
+/// The phone-sensors contract (Dart form of adapters/phone-sensors.js).
+/// Implemented by the labelled simulated mock and by the real
+/// PhoneSensorAdapter (lib/adapters/phone_sensor_adapter.dart).
+abstract class PhoneSensors {
+  /// A later call REPLACES the earlier callback.
+  void onAccelerometer(void Function(AccelSample) cb);
+
+  /// cb receives {type: 'fall_pattern', peakG, ts, source, ...} when the
+  /// detector fires.
+  void onFallPattern(void Function(Map<String, dynamic>) cb);
+
+  void stop();
+}
+
+class MockPhoneSensorsAdapter implements PhoneSensors {
   void Function(AccelSample)? _accelCb;
   void Function(Map<String, dynamic>)? _fallCb;
   Timer? _timer;
 
   /// Registers the accelerometer callback. A later call REPLACES the
   /// earlier callback; only the current one receives samples.
+  @override
   void onAccelerometer(void Function(AccelSample) cb) {
     _accelCb = cb;
     if (_timer != null) return;
@@ -44,6 +59,7 @@ class MockPhoneSensorsAdapter {
     });
   }
 
+  @override
   void onFallPattern(void Function(Map<String, dynamic>) cb) {
     _fallCb = cb;
   }
@@ -58,6 +74,7 @@ class MockPhoneSensorsAdapter {
     });
   }
 
+  @override
   void stop() {
     _timer?.cancel();
     _timer = null;

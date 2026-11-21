@@ -9,7 +9,7 @@ const String notMedicalDeviceLine =
 
 const String phoneOnPersonLine =
     'Fall detection works only while the phone is on the person. '
-    'Sensing differs between Android and iOS. (Shell build: no sensors are active.)';
+    'Sensing differs between Android and iOS. (Sensors are read only on the Phone protection screen.)';
 
 /// Bottom bar shown on every screen.
 class HonestLimitsBar extends StatelessWidget {
