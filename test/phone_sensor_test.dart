@@ -223,14 +223,18 @@ void main() {
       final controller = StreamController<AccelSample>.broadcast();
       final adapter = PhoneSensorAdapter(source: _ControllerAccelSource(controller));
       await tester.pumpWidget(MaterialApp(home: PhoneProtectionScreen(adapter: adapter, os: PhoneOs.android)));
+      adapter.checkIn.expectDaily(9 * 60);
       expect(adapter.running, isTrue);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
       expect(adapter.running, isFalse);
       expect(find.textContaining('APP NOT WATCHING'), findsOneWidget);
+      expect(find.byKey(const Key('checkin-lifecycle-warning')), findsOneWidget);
+      expect(adapter.checkIn.state, CheckInState.idle);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(adapter.running, isTrue);
+      expect(adapter.checkIn.state, CheckInState.idle);
       await tester.pumpWidget(const SizedBox.shrink());
       adapter.stop();
       await controller.close();

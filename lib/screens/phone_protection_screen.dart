@@ -36,6 +36,7 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
   PhoneTrigger? _last;
   bool _opening = false;
   bool _appPaused = false;
+  bool _checkInCancelledByLifecycle = false;
 
   @override
   void initState() {
@@ -65,6 +66,10 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
         _appPaused = true;
+        if (_a.checkIn.state == CheckInState.waiting ||
+            _a.checkIn.state == CheckInState.softPrompt) {
+          _checkInCancelledByLifecycle = true;
+        }
         _a.stop();
         break;
     }
@@ -108,7 +113,10 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
       initialTime: const TimeOfDay(hour: 9, minute: 0),
     );
     if (picked == null || !mounted) return;
-    setState(() => _a.checkIn.expectDaily(picked.hour * 60 + picked.minute));
+    setState(() {
+      _a.checkIn.expectDaily(picked.hour * 60 + picked.minute);
+      _checkInCancelledByLifecycle = false;
+    });
   }
 
   String _hhmm(int minutes) =>
@@ -283,6 +291,21 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
             key: const Key('checkin-status'),
             style: const TextStyle(fontSize: 16, color: Colors.white),
           ),
+          if (_checkInCancelledByLifecycle) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'CHECK-IN TIMER CANCELLED: Guardian stopped its in-app timer '
+              'when the app became inactive. Set the daily check-in time '
+              'again; no background reminder or missed-check-in monitoring '
+              'was running while the app was away.',
+              key: Key('checkin-lifecycle-warning'),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFFFFD600),
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           Row(
             children: [
