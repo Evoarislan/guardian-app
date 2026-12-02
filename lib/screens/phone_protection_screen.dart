@@ -126,7 +126,8 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
     final src = _a.source;
     final protections = buildProtections(
       os: _os,
-      sensorIsReal: src.isLive && _a.running && !_appPaused,
+      sensorIsReal: src.isLive,
+      sensorRunning: _a.running && !_appPaused,
       samplesReceived: _a.samplesReceived,
       checkInArmed:
           _a.checkIn.state == CheckInState.waiting ||
