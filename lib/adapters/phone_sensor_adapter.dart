@@ -124,6 +124,10 @@ class PhoneSensorAdapter implements PhoneSensors {
     if (_sub != null) return;
     sourceEnded = false;
     lastError = null;
+    // A previous session's samples must not make a newly resumed stream
+    // look healthy before it has delivered fresh data.
+    samplesReceived = 0;
+    lastSampleTs = null;
     late final StreamSubscription<AccelSample> subscription;
     subscription = source.samples.listen(
       _onSample,

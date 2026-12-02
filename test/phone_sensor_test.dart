@@ -238,6 +238,35 @@ void main() {
   });
 
   group('PhoneSensorAdapter stream lifecycle', () {
+    test('restart clears prior-session sample evidence until fresh data arrives', () async {
+      final controller = StreamController<AccelSample>.broadcast();
+      final adapter = PhoneSensorAdapter(
+        source: _ControllerAccelSource(controller),
+      );
+      adapter.start();
+      controller.add(const AccelSample(
+        x: 0, y: 1, z: 0, ts: 123, source: 'synthetic',
+      ));
+      await Future<void>.delayed(Duration.zero);
+      expect(adapter.samplesReceived, 1);
+      expect(adapter.lastSampleTs, 123);
+
+      adapter.stop();
+      adapter.start();
+      expect(adapter.running, isTrue);
+      expect(adapter.samplesReceived, 0);
+      expect(adapter.lastSampleTs, isNull);
+
+      controller.add(const AccelSample(
+        x: 0, y: 1, z: 0, ts: 456, source: 'synthetic',
+      ));
+      await Future<void>.delayed(Duration.zero);
+      expect(adapter.samplesReceived, 1);
+      expect(adapter.lastSampleTs, 456);
+      adapter.stop();
+      await controller.close();
+    });
+
     test('completed sensor stream clears running state and can restart', () async {
       final controller = StreamController<AccelSample>();
       final source = _ControllerAccelSource(controller);
