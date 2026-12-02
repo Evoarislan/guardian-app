@@ -26,7 +26,8 @@ class PhoneProtectionScreen extends StatefulWidget {
   State<PhoneProtectionScreen> createState() => _PhoneProtectionScreenState();
 }
 
-class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
+class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
+    with WidgetsBindingObserver {
   late final PhoneSensorAdapter _a;
   late final bool _ownsAdapter;
   late final PhoneOs _os;
@@ -34,10 +35,12 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
   String? _digestNote;
   PhoneTrigger? _last;
   bool _opening = false;
+  bool _appPaused = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ownsAdapter = widget.adapter == null;
     _a = widget.adapter ?? PhoneSensorAdapter(source: defaultAccelSource());
     _os = widget.os ?? currentPhoneOs();
@@ -50,7 +53,25 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+    switch (state) {
+      case AppLifecycleState.resumed:
+        _appPaused = false;
+        _a.start();
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.detached:
+        _appPaused = true;
+        _a.stop();
+    }
+    setState(() {});
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _refresh?.cancel();
     if (_ownsAdapter) _a.stop();
     super.dispose();
@@ -103,7 +124,7 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
     final src = _a.source;
     final protections = buildProtections(
       os: _os,
-      sensorIsReal: src.isLive,
+      sensorIsReal: src.isLive && _a.running && !_appPaused,
       samplesReceived: _a.samplesReceived,
       checkInArmed:
           _a.checkIn.state == CheckInState.waiting ||
@@ -131,6 +152,7 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
                   child: Text(
                     '${src.description}. Platform: ${osName(_os)}. '
                     'Samples received: ${_a.samplesReceived}.'
+                    '${_appPaused || !_a.running ? ' APP NOT WATCHING — sensor monitoring is paused.' : ' Sensor stream subscribed.'}'
                     '${_a.sourceEnded ? ' SENSOR STREAM ENDED — protection is stopped.' : ''}'
                     '${_a.lastError == null ? '' : ' SENSOR ERROR: ${_a.lastError}'}',
                     style: TextStyle(
@@ -178,10 +200,12 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
                 _settings(),
                 const SizedBox(height: 12),
                 const Text(
-                  'NOT DONE in this build: the Android foreground service, '
-                  'a real-phone drop test, and any check of these detectors '
-                  'against a real person or phone. These settings are not '
-                  'clinically validated.',
+                  'LIFECYCLE LIMIT: sensor monitoring stops whenever this '
+                  'screen is backgrounded or the app is inactive, and restarts '
+                  'only when the app resumes. Check-in timers are also cancelled '
+                  'when monitoring stops; set them again after returning. '
+                  'NOT DONE: Android foreground service, real-phone drop test, '
+                  'or validation against a real person or phone.',
                   key: Key('not-done-note'),
                   style: TextStyle(fontSize: 14, color: Colors.white70),
                 ),

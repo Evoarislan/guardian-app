@@ -218,6 +218,25 @@ void main() {
     });
   });
 
+  group('Phone protection app lifecycle', () {
+    testWidgets('pausing the app stops sensor subscription and resume restarts it', (tester) async {
+      final controller = StreamController<AccelSample>.broadcast();
+      final adapter = PhoneSensorAdapter(source: _ControllerAccelSource(controller));
+      await tester.pumpWidget(MaterialApp(home: PhoneProtectionScreen(adapter: adapter, os: PhoneOs.android)));
+      expect(adapter.running, isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(adapter.running, isFalse);
+      expect(find.textContaining('APP NOT WATCHING'), findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(adapter.running, isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+      adapter.stop();
+      await controller.close();
+    });
+  });
+
   group('PhoneSensorAdapter stream lifecycle', () {
     test('completed sensor stream clears running state and can restart', () async {
       final controller = StreamController<AccelSample>();
