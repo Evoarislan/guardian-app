@@ -59,12 +59,14 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
       case AppLifecycleState.resumed:
         _appPaused = false;
         _a.start();
+        break;
       case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
         _appPaused = true;
         _a.stop();
+        break;
     }
     setState(() {});
   }
