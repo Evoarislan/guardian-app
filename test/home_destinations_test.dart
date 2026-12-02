@@ -55,4 +55,28 @@ void main() {
     expect(find.byKey(const Key('vitals-unavailable')), findsOneWidget);
     expect(find.textContaining(' bpm'), findsNothing);
   });
+  testWidgets('home SOS enters the manual-SOS escalation engine', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 891);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const GuardianApp());
+
+    await tester.tap(find.byKey(const Key('need-help-button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byKey(const Key('interactive-title')), findsOneWidget);
+    expect(find.textContaining('WEARER-INITIATED SOS, SIMULATED'), findsOneWidget);
+    expect(find.text('Engine state: CANCEL_WINDOW'), findsOneWidget);
+    expect(find.byKey(const Key('rehearsal-im-ok')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('rehearsal-im-ok')));
+    await tester.pump();
+    expect(find.byKey(const Key('rehearsal-outcome')), findsOneWidget);
+    expect(find.textContaining('wearer_cancelled'), findsOneWidget);
+    expect(find.textContaining('dispatcher was never invoked'), findsOneWidget);
+  });
+
 }
