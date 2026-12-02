@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/honest_limits.dart';
-import 'cancel_window_screen.dart';
 import 'consent_screen.dart';
 import 'interactive_rehearsal_screen.dart';
 import 'phone_protection_screen.dart';
@@ -24,27 +23,20 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _note;
 
   void _imOk() {
-    // Shell only: there is no check-in scheduler or engine behind this
-    // yet, so nothing is recorded or sent. Say so on screen.
-    setState(
-      () => _note =
-          'Demo shell: "I\'m OK" is not recorded or sent anywhere. '
-          'No check-in scheduler exists in this build.',
-    );
+    setState(() => _note =
+        'No active incident to cancel. Persistent check-ins are not enabled in this demo.');
   }
 
   Future<void> _needHelp() async {
-    final cancelled = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(builder: (_) => const CancelWindowScreen()),
+    // The prominent SOS action enters the real Dart escalation engine,
+    // not the old decorative countdown-only shell. Delivery remains simulated.
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const InteractiveRehearsalScreen(
+          autoStartManualSos: true,
+        ),
+      ),
     );
-    if (!mounted) return;
-    if (cancelled == true) {
-      setState(
-        () => _note =
-            'Cancelled. Simulated rehearsal only: nothing was sent and '
-            'nothing was recorded.',
-      );
-    }
   }
 
   void _openTimeline() {
