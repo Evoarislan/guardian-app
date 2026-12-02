@@ -22,36 +22,36 @@ class ScaledScheduler implements Scheduler {
     Scheduler? inner,
     this.scale = defaultRehearsalScale,
     int? startAt,
-  }) : inner = inner ?? RealScheduler(),
-       assert(scale >= 1) {
+  }) : inner = inner ?? RealScheduler() {
+    if (scale <= 0) {
+      throw ArgumentError.value(scale, 'scale', 'must be greater than zero');
+    }
     _realStart = this.inner.now();
     _episodeStart = startAt ?? _realStart;
   }
 
   final Scheduler inner;
-
   /// Episode seconds per real second.
   final int scale;
-
   late final int _realStart;
   late final int _episodeStart;
   final Set<Object> _live = {};
-
-  /// Called (on a later event-loop turn, after the engine's microtasks
-  /// have run) every time a timer fires. The UI uses it to refresh.
   void Function()? onFire;
 
   @override
   int now() => _episodeStart + (inner.now() - _realStart) * scale;
-
-  /// Episode milliseconds since this scheduler was created.
   int get episodeElapsedMs => now() - _episodeStart;
-
-  /// Real milliseconds since this scheduler was created.
   int get realElapsedMs => inner.now() - _realStart;
 
   /// Real milliseconds the inner scheduler waits for [episodeMs].
-  int realMsFor(int episodeMs) => (episodeMs / scale).round();
+  int realMsFor(int episodeMs) {
+    if (episodeMs < 0) {
+      throw ArgumentError.value(episodeMs, 'episodeMs', 'must not be negative');
+    }
+    if (episodeMs == 0) return 0;
+    final rounded = (episodeMs / scale).round();
+    return rounded == 0 ? 1 : rounded;
+  }
 
   @override
   Object setTimeout(void Function() fn, int ms) {
@@ -72,8 +72,6 @@ class ScaledScheduler implements Scheduler {
     inner.clearTimeout(id);
   }
 
-  /// Drop every pending timer (screen closed mid-rehearsal). Nothing is
-  /// logged: the abandoned episode simply stops.
   void shutdown() {
     onFire = null;
     for (final id in List.of(_live)) {
