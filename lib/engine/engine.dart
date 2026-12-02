@@ -98,6 +98,20 @@ class EscalationEngine {
       throw ArgumentError(
           'EscalationEngine: contacts must be a non-empty ordered list');
     }
+    if (cancelWindowMs <= 0 || cascadeAckTimeoutMs <= 0) {
+      throw ArgumentError(
+          'EscalationEngine: cancel window and acknowledgment timeout must be positive');
+    }
+    final contactIds = <String>{};
+    for (final contact in contacts) {
+      if (contact.id.trim().isEmpty) {
+        throw ArgumentError('EscalationEngine: contact IDs must not be empty');
+      }
+      if (!contactIds.add(contact.id)) {
+        throw ArgumentError(
+            'EscalationEngine: contact IDs must be unique (${contact.id})');
+      }
+    }
     _engineInstanceCounter += 1;
     _instanceTag = 'i$_engineInstanceCounter';
     log = EventLog(() => this.scheduler.now(), logKey);
