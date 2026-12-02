@@ -103,6 +103,7 @@ class PhoneSensorAdapter implements PhoneSensors {
   int samplesReceived = 0;
   int? lastSampleTs;
   Object? lastError;
+  bool sourceEnded = false;
   bool softPromptShown = false;
   bool get running => _sub != null;
 
@@ -121,19 +122,34 @@ class PhoneSensorAdapter implements PhoneSensors {
   /// Start reading the source. Safe to call twice.
   void start() {
     if (_sub != null) return;
-    _sub = source.samples.listen(
+    sourceEnded = false;
+    lastError = null;
+    late final StreamSubscription<AccelSample> subscription;
+    subscription = source.samples.listen(
       _onSample,
       onError: (Object e) {
         // e.g. no sensor on this device. Recorded and shown, not hidden.
         lastError = e;
       },
+      onDone: () {
+        // A completed stream is no longer providing protection. Guard the
+        // identity so a late completion from an old subscription cannot
+        // clear a newer subscription after stop()/start().
+        if (identical(_sub, subscription)) {
+          _sub = null;
+          sourceEnded = true;
+        }
+      },
+      cancelOnError: false,
     );
+    _sub = subscription;
   }
 
   @override
   void stop() {
-    _sub?.cancel();
+    final subscription = _sub;
     _sub = null;
+    subscription?.cancel();
     checkIn.cancel();
   }
 

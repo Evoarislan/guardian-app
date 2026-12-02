@@ -131,6 +131,7 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
                   child: Text(
                     '${src.description}. Platform: ${osName(_os)}. '
                     'Samples received: ${_a.samplesReceived}.'
+                    '${_a.sourceEnded ? ' SENSOR STREAM ENDED — protection is stopped.' : ''}'
                     '${_a.lastError == null ? '' : ' SENSOR ERROR: ${_a.lastError}'}',
                     style: TextStyle(
                       fontSize: 16,
