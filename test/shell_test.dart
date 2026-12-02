@@ -41,23 +41,22 @@ void main() {
     expect(size.height, greaterThan(120));
   });
 
-  testWidgets('cancel window: countdown ticks, one tap cancels, no dialog',
+  testWidgets('home SOS enters the engine and can be cancelled with one tap',
       (tester) async {
     await tester.pumpWidget(const GuardianApp());
     await tester.tap(find.byKey(const Key('need-help-button')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('countdown')), findsOneWidget);
-    expect(find.text('60'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 3));
-    expect(find.text('57'), findsOneWidget);
-    expect(find.text(_limits), findsOneWidget);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('interactive-title')), findsOneWidget);
+    expect(find.textContaining('WEARER-INITIATED SOS, SIMULATED'), findsOneWidget);
+    expect(find.text('Engine state: CANCEL_WINDOW'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('cancel-button')));
-    await tester.pumpAndSettle();
-    // One tap: back home, no confirmation dialog in between.
+    await tester.tap(find.byKey(const Key('rehearsal-im-ok')));
+    await tester.pump();
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.byKey(const Key('home-note')), findsOneWidget);
-    expect(find.textContaining('nothing was sent'), findsOneWidget);
+    expect(find.byKey(const Key('rehearsal-outcome')), findsOneWidget);
+    expect(find.textContaining('wearer_cancelled'), findsOneWidget);
+    expect(find.textContaining('dispatcher was never invoked'), findsOneWidget);
   });
 
   testWidgets('cancel window: cancel button still works after the window ends',
