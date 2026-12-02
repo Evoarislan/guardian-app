@@ -194,6 +194,22 @@ class InteractiveRehearsal extends ChangeNotifier {
     return true;
   }
 
+  /// Start a wearer-initiated SOS through the same escalation engine.
+  /// This app build remains a rehearsal: contacts and dispatch are simulated.
+  bool startManualSos() {
+    if (_started) return false;
+    _started = true;
+    startedManually = true;
+    engine.trigger('manual_sos', {
+      'source': 'wearer_action',
+      'sourceLabel': 'manual app button',
+    });
+    _changed();
+    return true;
+  }
+
+  bool startedManually = false;
+
   /// The trigger that opened this episode when it came from the phone
   /// sensor adapter (null when the labelled simulator started it).
   PhoneTrigger? startedBy;
