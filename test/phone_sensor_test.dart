@@ -28,6 +28,18 @@ import 'package:guardian_app/rehearsal/scaled_scheduler.dart';
 import 'package:guardian_app/screens/phone_protection_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+
+class _ControllerAccelSource implements AccelSource {
+  _ControllerAccelSource(this.controller);
+  final StreamController<AccelSample> controller;
+  @override
+  Stream<AccelSample> get samples => controller.stream;
+  @override
+  bool get isLive => false;
+  @override
+  String get description => 'test stream';
+}
+
 /// TEST-ONLY source that flags itself live so the label DERIVATION
 /// (live source -> 'phone_sensor'/'live') can be tested. It carries
 /// synthetic samples; it is not a sensor and nothing is shown to a user.
@@ -203,6 +215,95 @@ void main() {
         ),
       );
       expect(ev, isEmpty);
+    });
+  });
+
+  group('Phone protection app lifecycle', () {
+    testWidgets('pausing the app stops sensor subscription and resume restarts it', (tester) async {
+      final controller = StreamController<AccelSample>.broadcast();
+      final adapter = PhoneSensorAdapter(source: _ControllerAccelSource(controller));
+      await tester.pumpWidget(MaterialApp(home: PhoneProtectionScreen(adapter: adapter, os: PhoneOs.android)));
+      adapter.checkIn.expectDaily(9 * 60);
+      expect(adapter.running, isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(adapter.running, isFalse);
+      expect(find.textContaining('APP NOT WATCHING'), findsOneWidget);
+      expect(find.byKey(const Key('checkin-lifecycle-warning')), findsOneWidget);
+      expect(adapter.checkIn.state, CheckInState.idle);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(adapter.running, isTrue);
+      expect(adapter.checkIn.state, CheckInState.idle);
+      await tester.pumpWidget(const SizedBox.shrink());
+      adapter.stop();
+      await controller.close();
+    });
+  });
+
+  group('PhoneSensorAdapter stream lifecycle', () {
+    test('restart clears prior-session sample evidence until fresh data arrives', () async {
+      final controller = StreamController<AccelSample>.broadcast();
+      final adapter = PhoneSensorAdapter(
+        source: _ControllerAccelSource(controller),
+      );
+      adapter.start();
+      controller.add(const AccelSample(
+        x: 0, y: 1, z: 0, ts: 123, source: 'synthetic',
+      ));
+      await Future<void>.delayed(Duration.zero);
+      expect(adapter.samplesReceived, 1);
+      expect(adapter.lastSampleTs, 123);
+
+      adapter.stop();
+      adapter.start();
+      expect(adapter.running, isTrue);
+      expect(adapter.samplesReceived, 0);
+      expect(adapter.lastSampleTs, isNull);
+
+      controller.add(const AccelSample(
+        x: 0, y: 1, z: 0, ts: 456, source: 'synthetic',
+      ));
+      await Future<void>.delayed(Duration.zero);
+      expect(adapter.samplesReceived, 1);
+      expect(adapter.lastSampleTs, 456);
+      adapter.stop();
+      await controller.close();
+    });
+
+    test('completed sensor stream clears running state and can restart', () async {
+      final controller = StreamController<AccelSample>();
+      final source = _ControllerAccelSource(controller);
+      final adapter = PhoneSensorAdapter(source: source);
+      adapter.start();
+      expect(adapter.running, isTrue);
+      controller.add(const AccelSample(
+        x: 0, y: 1, z: 0, ts: 1, source: 'synthetic',
+      ));
+      await controller.close();
+      await Future<void>.delayed(Duration.zero);
+      expect(adapter.running, isFalse);
+      expect(adapter.sourceEnded, isTrue);
+      adapter.start();
+      expect(adapter.running, isTrue);
+      expect(adapter.sourceEnded, isFalse);
+      adapter.stop();
+    });
+
+    test('stream errors are surfaced without falsely clearing live state', () async {
+      final controller = StreamController<AccelSample>();
+      final adapter = PhoneSensorAdapter(
+        source: _ControllerAccelSource(controller),
+      )..start();
+      controller.addError(StateError('sensor unavailable'));
+      await Future<void>.delayed(Duration.zero);
+      expect(adapter.lastError, isA<StateError>());
+      expect(adapter.running, isTrue);
+      await controller.close();
+      await Future<void>.delayed(Duration.zero);
+      expect(adapter.running, isFalse);
+      expect(adapter.sourceEnded, isTrue);
+      adapter.stop();
     });
   });
 

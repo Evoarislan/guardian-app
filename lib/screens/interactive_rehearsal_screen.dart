@@ -33,11 +33,14 @@ String triggerLabelLine(PhoneTrigger t) => t.isSimulated
 /// Dart engine in real time (scaled clock). Everything on this screen is
 /// SIMULATED; dispatch is DISABLED and nothing is sent.
 class InteractiveRehearsalScreen extends StatefulWidget {
-  const InteractiveRehearsalScreen({super.key, this.create, this.sensorTrigger});
+  const InteractiveRehearsalScreen({super.key, this.create, this.sensorTrigger, this.autoStartManualSos = false});
 
   /// When set, the episode is opened by this phone-sensor trigger on
   /// arrival (same cancel-window flow, alarm and voice prompt).
   final PhoneTrigger? sensorTrigger;
+
+  /// Start a wearer-initiated SOS on entry (still simulated in this build).
+  final bool autoStartManualSos;
 
   /// Test seam (inject a fake-clock scheduler). Defaults to a real clock
   /// scaled by [defaultRehearsalScale].
@@ -58,7 +61,11 @@ class _InteractiveRehearsalScreenState
     super.initState();
     _c = _make();
     final t = widget.sensorTrigger;
-    if (t != null && _c.startFromPhoneTrigger(t)) _startTicker();
+    if (t != null && _c.startFromPhoneTrigger(t)) {
+      _startTicker();
+    } else if (widget.autoStartManualSos && _c.startManualSos()) {
+      _startTicker();
+    }
   }
 
   InteractiveRehearsal _make() {
@@ -158,18 +165,11 @@ class _InteractiveRehearsalScreenState
                   padding: const EdgeInsets.all(12),
                   color: const Color(0xFFFFD600),
                   child: Text(
-                    c.startedBy == null
-                        ? 'INTERACTIVE REHEARSAL, SIMULATED. You are driving the '
-                              'real Dart engine in real time. Signals are simulated '
-                              '(source=simulator, freshness=simulated). Kin '
-                              'notifications are mock: nothing is sent. Dispatch is '
-                              'DISABLED (no transport): NOT SENT.'
-                        : 'INTERACTIVE REHEARSAL. ${triggerLabelLine(c.startedBy!)} '
-                              'Everything after the trigger is still '
-                              'SIMULATED: kin notifications are mock '
-                              '(nothing is sent), the location is the '
-                              'simulator\'s, and dispatch is DISABLED (no '
-                              'transport): NOT SENT.',
+                    c.startedManually
+                        ? 'WEARER-INITIATED SOS, SIMULATED. The manual SOS is running through the real Dart escalation engine. Kin notifications are mock (nothing is sent); dispatch is DISABLED (NOT SENT).'
+                        : c.startedBy == null
+                            ? 'INTERACTIVE REHEARSAL, SIMULATED. You are driving the real Dart engine in real time. Signals are simulated (source=simulator, freshness=simulated). Kin notifications are mock: nothing is sent. Dispatch is DISABLED (no transport): NOT SENT.'
+                            : 'INTERACTIVE REHEARSAL. ${triggerLabelLine(c.startedBy!)} Everything after the trigger is still SIMULATED: kin notifications are mock (nothing is sent), the location is the simulator\'s, and dispatch is DISABLED (no transport): NOT SENT.',
                     style: const TextStyle(
                       fontSize: 16,
                       color: Colors.black,

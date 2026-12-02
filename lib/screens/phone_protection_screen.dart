@@ -26,7 +26,8 @@ class PhoneProtectionScreen extends StatefulWidget {
   State<PhoneProtectionScreen> createState() => _PhoneProtectionScreenState();
 }
 
-class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
+class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
+    with WidgetsBindingObserver {
   late final PhoneSensorAdapter _a;
   late final bool _ownsAdapter;
   late final PhoneOs _os;
@@ -34,10 +35,13 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
   String? _digestNote;
   PhoneTrigger? _last;
   bool _opening = false;
+  bool _appPaused = false;
+  bool _checkInCancelledByLifecycle = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ownsAdapter = widget.adapter == null;
     _a = widget.adapter ?? PhoneSensorAdapter(source: defaultAccelSource());
     _os = widget.os ?? currentPhoneOs();
@@ -50,7 +54,31 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+    switch (state) {
+      case AppLifecycleState.resumed:
+        _appPaused = false;
+        _a.start();
+        break;
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+      case AppLifecycleState.detached:
+        _appPaused = true;
+        if (_a.checkIn.state == CheckInState.waiting ||
+            _a.checkIn.state == CheckInState.softPrompt) {
+          _checkInCancelledByLifecycle = true;
+        }
+        _a.stop();
+        break;
+    }
+    setState(() {});
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _refresh?.cancel();
     if (_ownsAdapter) _a.stop();
     super.dispose();
@@ -85,7 +113,10 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
       initialTime: const TimeOfDay(hour: 9, minute: 0),
     );
     if (picked == null || !mounted) return;
-    setState(() => _a.checkIn.expectDaily(picked.hour * 60 + picked.minute));
+    setState(() {
+      _a.checkIn.expectDaily(picked.hour * 60 + picked.minute);
+      _checkInCancelledByLifecycle = false;
+    });
   }
 
   String _hhmm(int minutes) =>
@@ -104,6 +135,7 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
     final protections = buildProtections(
       os: _os,
       sensorIsReal: src.isLive,
+      sensorRunning: _a.running && !_appPaused,
       samplesReceived: _a.samplesReceived,
       checkInArmed:
           _a.checkIn.state == CheckInState.waiting ||
@@ -131,6 +163,8 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
                   child: Text(
                     '${src.description}. Platform: ${osName(_os)}. '
                     'Samples received: ${_a.samplesReceived}.'
+                    '${_appPaused || !_a.running ? ' APP NOT WATCHING — sensor monitoring is paused.' : ' Sensor stream subscribed.'}'
+                    '${_a.sourceEnded ? ' SENSOR STREAM ENDED — protection is stopped.' : ''}'
                     '${_a.lastError == null ? '' : ' SENSOR ERROR: ${_a.lastError}'}',
                     style: TextStyle(
                       fontSize: 16,
@@ -177,10 +211,12 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
                 _settings(),
                 const SizedBox(height: 12),
                 const Text(
-                  'NOT DONE in this build: the Android foreground service, '
-                  'a real-phone drop test, and any check of these detectors '
-                  'against a real person or phone. These settings are not '
-                  'clinically validated.',
+                  'LIFECYCLE LIMIT: sensor monitoring stops whenever this '
+                  'screen is backgrounded or the app is inactive, and restarts '
+                  'only when the app resumes. Check-in timers are also cancelled '
+                  'when monitoring stops; set them again after returning. '
+                  'NOT DONE: Android foreground service, real-phone drop test, '
+                  'or validation against a real person or phone.',
                   key: Key('not-done-note'),
                   style: TextStyle(fontSize: 14, color: Colors.white70),
                 ),
@@ -255,6 +291,21 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen> {
             key: const Key('checkin-status'),
             style: const TextStyle(fontSize: 16, color: Colors.white),
           ),
+          if (_checkInCancelledByLifecycle) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'CHECK-IN TIMER CANCELLED: Guardian stopped its in-app timer '
+              'when the app became inactive. Set the daily check-in time '
+              'again; no background reminder or missed-check-in monitoring '
+              'was running while the app was away.',
+              key: Key('checkin-lifecycle-warning'),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFFFFD600),
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           Row(
             children: [

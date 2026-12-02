@@ -80,6 +80,50 @@ class FnDispatcher implements Dispatcher {
 }
 
 void main() {
+  test('constructor rejects non-positive escalation windows', () {
+    final base = makeEngine();
+    expect(
+      () => EscalationEngine(
+        contacts: base.engine.contacts,
+        cancelWindowSeconds: 0,
+        notifier: MockNotifier(),
+        dispatcher: MockDispatcher(),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => EscalationEngine(
+        contacts: base.engine.contacts,
+        cascadeAckTimeoutSeconds: 0,
+        notifier: MockNotifier(),
+        dispatcher: MockDispatcher(),
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('constructor rejects empty and duplicate contact IDs', () {
+    expect(
+      () => EscalationEngine(
+        contacts: const [Contact(id: ' ', name: 'Blank ID')],
+        notifier: MockNotifier(),
+        dispatcher: MockDispatcher(),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => EscalationEngine(
+        contacts: const [
+          Contact(id: 'kin-1', name: 'First'),
+          Contact(id: 'kin-1', name: 'Duplicate'),
+        ],
+        notifier: MockNotifier(),
+        dispatcher: MockDispatcher(),
+      ),
+      throwsArgumentError,
+    );
+  });
+
   // --- original behaviour ---
 
   test('fall trigger reaches CASCADE after the cancel window lapses', () async {

@@ -75,6 +75,7 @@ String _backgroundLimit(PhoneOs os) => switch (os) {
 List<Protection> buildProtections({
   required PhoneOs os,
   required bool sensorIsReal,
+  bool sensorRunning = true,
   required int samplesReceived,
   required bool checkInArmed,
 }) {
@@ -87,6 +88,12 @@ List<Protection> buildProtections({
         'NOT ACTIVE. There is no real accelerometer on ${osName(os)}. A '
         'synthetic trace is a simulation, not protection.';
     sensingLimits = phoneOnPersonNote;
+  } else if (!sensorRunning) {
+    sensingLevel = ProtectionLevel.inactive;
+    sensingSummary =
+        'NOT ACTIVE. The real sensor is not currently being read. Open '
+        'Phone protection while Guardian is active to resume monitoring.';
+    sensingLimits = '$phoneOnPersonNote ${_backgroundLimit(os)}';
   } else if (samplesReceived == 0) {
     sensingLevel = ProtectionLevel.inactive;
     sensingSummary =
