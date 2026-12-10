@@ -129,12 +129,12 @@ class MotionClassifier(
                 } else if (timestampMs - freeFallStartMs >= config.freeFallMinMs) {
                     phase = FallPhase.ARMED
                     freeFallEndMs = timestampMs
-                    evaluateArmed(timestampMs, impact)
+                    evaluateArmed(timestampMs, magnitudeG, impact)
                 } else {
                     resetFall()
                 }
             }
-            FallPhase.ARMED -> evaluateArmed(timestampMs, impact)
+            FallPhase.ARMED -> evaluateArmed(timestampMs, magnitudeG, impact)
             FallPhase.SETTLING -> {
                 if (timestampMs - impactAtMs >= config.impactSettleMs) {
                     phase = FallPhase.STILL
@@ -146,7 +146,7 @@ class MotionClassifier(
         }
     }
 
-    private fun evaluateArmed(timestampMs: Long, impact: Boolean) {
+    private fun evaluateArmed(timestampMs: Long, magnitudeG: Double, impact: Boolean) {
         if (timestampMs - freeFallEndMs > config.impactWithinMsOfFreeFall) {
             resetFall()
             return
