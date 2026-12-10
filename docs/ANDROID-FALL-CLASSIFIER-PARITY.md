@@ -11,8 +11,10 @@ The foreground service remains a sensor-counting foundation only.
 This document is the acceptance contract for the classifier port and any future
 service integration. It does not claim that phone accelerometry can reliably
 identify a person's fall. Both Dart and Kotlin tests consume
-`test/fixtures/motion_classifier_v1.tsv`; the fixture data is synthetic, not
-recorded from a person or a phone.
+`test/fixtures/motion_classifier_v1.tsv`; it currently covers representative
+positive, negative, timing-boundary, gap, and inactivity scenarios. The fixture
+data is synthetic, not recorded from a person or a phone; full parity coverage
+of every generated Dart trace remains a pre-enablement requirement.
 
 ## Single source of truth
 
