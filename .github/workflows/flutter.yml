@@ -40,6 +40,8 @@ jobs:
       - name: Run Flutter tests
         run: flutter test --no-pub
       - name: Build Android debug APK
+        if: ${{ !cancelled() }}
         run: flutter build apk --debug
       - name: Run Android Kotlin unit tests
+        if: ${{ !cancelled() }}
         run: gradle -p android :app:testDebugUnitTest
