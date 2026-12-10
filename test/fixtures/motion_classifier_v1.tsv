@@ -71,3 +71,11 @@ case|duplicate_and_out_of_order_timestamps
 sample|1000|0|1.0|0
 sample|1000|0|1.0|0
 sample|900|0|1.0|0
+
+case|fall_event_rounding_matches_dart
+sample|0|0|0.1|0
+sample|80|0|0.1|0
+sample|81|0|2.675|0
+sample|581|0|1.0|0
+sample|3581|0|1.0|0
+expect|fall_pattern|3581|peakG=2.67;minG=0.1;freeFallMs=81;stillForMs=3000
