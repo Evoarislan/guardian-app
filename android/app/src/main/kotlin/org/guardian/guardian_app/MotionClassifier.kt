@@ -1,7 +1,8 @@
 package org.guardian.guardian_app
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlin.math.abs
-import kotlin.math.round
 import kotlin.math.sqrt
 
 /**
@@ -183,7 +184,8 @@ class MotionClassifier(
         }
     }
 
-    private fun roundTwoDecimals(value: Double): Double = round(value * 100.0) / 100.0
+    private fun roundTwoDecimals(value: Double): Double =
+        BigDecimal(value).setScale(2, RoundingMode.HALF_UP).toDouble()
 
     companion object {
         const val STANDARD_GRAVITY_MPS2 = 9.80665
