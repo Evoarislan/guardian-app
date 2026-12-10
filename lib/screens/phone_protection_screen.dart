@@ -252,8 +252,8 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
                   'screen is backgrounded or the app is inactive, and restarts '
                   'only when the app resumes. Check-in timers are also cancelled '
                   'when monitoring stops; set them again after returning. '
-                  'NOT DONE: Android foreground service, real-phone drop test, '
-                  'or validation against a real person or phone.',
+                  'NOT DONE: background fall classification, SOS handoff, real-phone drop '
+                  'test, or validation against a real person or phone.',
                   key: Key('not-done-note'),
                   style: TextStyle(fontSize: 14, color: Colors.white70),
                 ),
