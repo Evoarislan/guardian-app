@@ -2,10 +2,17 @@
 
 ## Status
 
-Design contract only. The Android foreground service currently counts accelerometer
-samples; it does **not** classify falls, inactivity, check-ins, or initiate SOS.
-This document is the acceptance contract for a future native classifier port.
-It does not claim that phone accelerometry can reliably identify a person's fall.
+A pure Kotlin classifier port and shared versioned synthetic fixtures now exist.
+The Kotlin classifier is deliberately **not connected** to the Android foreground
+service, event persistence, the Flutter engine, or SOS escalation. CI validation
+is pending; no claim is made yet that the Android build or native tests pass.
+The foreground service remains a sensor-counting foundation only.
+
+This document is the acceptance contract for the classifier port and any future
+service integration. It does not claim that phone accelerometry can reliably
+identify a person's fall. Both Dart and Kotlin tests consume
+`test/fixtures/motion_classifier_v1.tsv`; the fixture data is synthetic, not
+recorded from a person or a phone.
 
 ## Single source of truth
 
