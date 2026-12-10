@@ -3,9 +3,9 @@
 //
 //  - A sensing protection counts only if the source is a REAL sensor AND
 //    samples have actually arrived.
-//  - Nothing in this build is "fully active": the Android foreground
-//    service is not built, and iOS does not run sensors in the
-//    background. The copy says so per OS.
+//  - Nothing in this build is "fully active": Android has a foreground
+//    sensor-service foundation, but it does not classify falls or escalate.
+//    iOS does not run sensors in the background. The copy says so per OS.
 
 import 'package:flutter/foundation.dart';
 
@@ -60,10 +60,10 @@ const String phoneOnPersonNote =
 
 String _backgroundLimit(PhoneOs os) => switch (os) {
   PhoneOs.android =>
-    'Android: sensing runs only while Guardian is running. The Android '
-        'foreground service that would keep it alive in the background is '
-        'NOT built, so Android may stop it when the app is backgrounded or '
-        'the phone sleeps.',
+    'Android: an opt-in foreground service can keep a native accelerometer '
+        'subscription alive while running, but it does NOT classify falls '
+        'or trigger SOS. The in-app detector still stops when backgrounded; '
+        'system and user restrictions may stop the service.',
   PhoneOs.ios =>
     'iOS: Apple suspends apps in the background, so this build senses only '
         'while Guardian is open in the foreground. There is no background '
