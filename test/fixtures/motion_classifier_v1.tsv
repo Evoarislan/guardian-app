@@ -79,3 +79,17 @@ sample|81|0|2.675|0
 sample|581|0|1.0|0
 sample|3581|0|1.0|0
 expect|fall_pattern|3581|peakG=2.67;minG=0.1;freeFallMs=81;stillForMs=3000
+
+case|impact_without_free_fall
+sample|0|0|1.0|0
+sample|20|0|2.9|0
+sample|40|0|1.9|0
+sample|60|0|1.3|0
+sample|80|0|1.0|0
+sample|3080|0|1.0|0
+case|soft_landing_below_impact_threshold
+sample|0|0|0.1|0
+sample|80|0|0.1|0
+sample|81|0|1.8|0
+sample|581|0|1.0|0
+sample|3581|0|1.0|0
