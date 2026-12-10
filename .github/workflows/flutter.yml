@@ -21,7 +21,7 @@ jobs:
           distribution: temurin
           java-version: "17"
       - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
+        run: yes | sdkmanager --licenses || true
       - name: Install Android API 37
         run: sdkmanager "platforms;android-37"
       - name: Set up Gradle
