@@ -20,7 +20,7 @@ void main() {
   });
 
   group('AndroidMonitoringService', () {
-    test('is supported only on Android (and not on web)', () {
+    test('is supported on Android and unsupported on iOS', () {
       expect(AndroidMonitoringService.isSupported, isTrue);
 
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
