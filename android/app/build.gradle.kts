@@ -6,6 +6,10 @@ plugins {
 
 android {
     namespace = "org.guardian.guardian_app"
+
+    sourceSets {
+        getByName("test").resources.srcDir("../../test/fixtures")
+    }
     // The health plugin (Health Connect client 1.2.0-alpha06) needs
     // compileSdk 37; flutter.compileSdkVersion is lower. NOT built here:
     // the VM has no Android SDK.
@@ -45,6 +49,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
 }
 
 flutter {

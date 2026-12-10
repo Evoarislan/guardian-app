@@ -1,4 +1,4 @@
-name: Flutter checks
+name: Flutter and Android checks
 
 on:
   pull_request:
@@ -15,6 +15,31 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          SDKMANAGER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses || true
+      - name: Install Android API 37
+        shell: bash
+        run: |
+          SDKMANAGER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -n "$SDKMANAGER"
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0"
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -d "$SDK_ROOT/platforms/android-37.0" ] && [ ! -e "$SDK_ROOT/platforms/android-37" ]; then
+            ln -s android-37.0 "$SDK_ROOT/platforms/android-37"
+          fi
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.5.0"
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -24,5 +49,11 @@ jobs:
         run: flutter pub get
       - name: Analyze
         run: flutter analyze --no-pub
-      - name: Run tests
+      - name: Run Flutter tests
         run: flutter test --no-pub
+      - name: Build Android debug APK
+        if: ${{ !cancelled() }}
+        run: flutter build apk --debug
+      - name: Run Android Kotlin unit tests
+        if: ${{ !cancelled() }}
+        run: gradle -p android :app:testDebugUnitTest

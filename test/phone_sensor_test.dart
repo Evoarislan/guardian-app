@@ -525,7 +525,7 @@ void main() {
       expect(p(l, 'fall_detection').summary, contains('Waiting'));
     });
 
-    test('Android with samples: limited, foreground service NOT built', () {
+    test('Android with samples: limited, service does not classify falls', () {
       final l = buildProtections(
         os: PhoneOs.android,
         sensorIsReal: true,
@@ -535,7 +535,7 @@ void main() {
       final f = p(l, 'fall_detection');
       expect(f.level, ProtectionLevel.limited);
       expect(f.limits, contains('foreground service'));
-      expect(f.limits, contains('NOT built'));
+      expect(f.limits, contains('does NOT classify falls'));
       expect(f.limits, contains('on the person'));
       expect(p(l, 'check_in').level, ProtectionLevel.limited);
       expect(p(l, 'long_lie').limits, contains('lower-confidence'));

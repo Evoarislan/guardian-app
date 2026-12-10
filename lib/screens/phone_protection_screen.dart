@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../adapters/accel_sources.dart';
+import '../adapters/android_monitoring_service.dart';
 import '../adapters/checkin_scheduler.dart';
 import '../adapters/phone_sensor_adapter.dart';
 import '../adapters/protections.dart';
@@ -37,6 +39,9 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
   bool _opening = false;
   bool _appPaused = false;
   bool _checkInCancelledByLifecycle = false;
+  bool _androidServiceEnabledByThisSession = false;
+  bool _androidServiceBusy = false;
+  String? _androidServiceError;
 
   @override
   void initState() {
@@ -104,6 +109,34 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
             ),
           )
           .whenComplete(() => _opening = false);
+    }
+  }
+
+  Future<void> _setAndroidService(bool enabled) async {
+    if (_androidServiceBusy) return;
+    setState(() {
+      _androidServiceBusy = true;
+      _androidServiceError = null;
+    });
+    try {
+      if (enabled) {
+        await AndroidMonitoringService.start();
+      } else {
+        await AndroidMonitoringService.stop();
+      }
+      if (!mounted) return;
+      setState(() => _androidServiceEnabledByThisSession = enabled);
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      setState(() => _androidServiceError = error.message ?? error.code);
+    } on UnsupportedError catch (error) {
+      if (!mounted) return;
+      setState(() => _androidServiceError = error.message);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _androidServiceError = error.toString());
+    } finally {
+      if (mounted) setState(() => _androidServiceBusy = false);
     }
   }
 
@@ -185,6 +218,10 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
                 for (final p in protections) _protectionCard(p),
                 const SizedBox(height: 8),
                 _checkInSection(),
+                if (_os == PhoneOs.android) ...[
+                  const SizedBox(height: 12),
+                  _androidServiceSection(),
+                ],
                 if (synthetic) ...[
                   const SizedBox(height: 12),
                   _simulationControls(src),
@@ -215,8 +252,8 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
                   'screen is backgrounded or the app is inactive, and restarts '
                   'only when the app resumes. Check-in timers are also cancelled '
                   'when monitoring stops; set them again after returning. '
-                  'NOT DONE: Android foreground service, real-phone drop test, '
-                  'or validation against a real person or phone.',
+                  'NOT DONE: background fall classification, SOS handoff, real-phone drop '
+                  'test, or validation against a real person or phone.',
                   key: Key('not-done-note'),
                   style: TextStyle(fontSize: 14, color: Colors.white70),
                 ),
@@ -325,6 +362,78 @@ class _PhoneProtectionScreenState extends State<PhoneProtectionScreen>
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _androidServiceSection() {
+    return Container(
+      key: const Key('android-service-foundation'),
+      padding: const EdgeInsets.all(12),
+      color: const Color(0xFF1C2A30),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Android background-service foundation (experimental)',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'This opt-in starts a persistent Android foreground service that '
+            'subscribes to the accelerometer. It does NOT run Guardian’s fall '
+            'detector, check-ins, cancel countdown, or contact escalation. '
+            'The in-app detector above still pauses when Guardian is backgrounded. '
+            'Do not rely on this foundation for personal safety.',
+            style: TextStyle(fontSize: 14, color: Colors.white70),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _androidServiceEnabledByThisSession
+                      ? 'Service start requested this session'
+                      : 'Service not started by this screen',
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+              if (_androidServiceBusy)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                OutlinedButton(
+                  key: const Key('android-service-toggle'),
+                  onPressed: () => _setAndroidService(
+                    !_androidServiceEnabledByThisSession,
+                  ),
+                  child: Text(
+                    _androidServiceEnabledByThisSession
+                        ? 'Stop service'
+                        : 'Start service',
+                  ),
+                ),
+            ],
+          ),
+          if (_androidServiceError != null)
+            Text(
+              'Service error: $_androidServiceError',
+              key: const Key('android-service-error'),
+              style: const TextStyle(color: Color(0xFFFF8A80), fontSize: 14),
+            ),
+          const Text(
+            'Status is local to this screen session; reopening the app does '
+            'not verify whether Android restarted or stopped the service.',
+            style: TextStyle(fontSize: 12, color: Colors.white60),
           ),
         ],
       ),
